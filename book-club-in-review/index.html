@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#17120f">
+  <title>~book club~ wrapped 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Courier+Prime:wght@400;700&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,0..1;1,9..144,300..900,0..100,0..1&family=Josefin+Sans:wght@400&family=Rye&family=Yellowtail&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="stage" id="stage">
+    <form class="gate ink" id="gate" autocomplete="off">
+      <p class="kicker">~book club~ wrapped</p>
+      <h2>Members only</h2>
+      <p class="lede">The notes column on the sheet has been used exactly once in seven years. Finish it:</p>
+      <label class="riddle">“this is a
+        <input name="password" type="text" aria-label="Password" placeholder="______" autocapitalize="none" autocomplete="off" spellcheck="false">”
+      </label>
+      <button type="submit">Let me in</button>
+      <p class="error" id="gate-error" hidden>Not on the list. Try again.</p>
+    </form>
+    <nav class="progress" id="progress" aria-hidden="true" hidden></nav>
+    <div id="slides"></div>
+  </main>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

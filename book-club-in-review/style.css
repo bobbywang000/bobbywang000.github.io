@@ -1,0 +1,554 @@
+:root {
+  --cream: #f7efdc;
+  --ink: #17120f;
+  --tomato: #ff4b2b;
+  --cobalt: #2536e8;
+  --lemon: #ffd53d;
+  --lime: #c6f04d;
+  --pink: #ff8fc7;
+  --violet: #5b21d6;
+  --kraft: #d9c19a;
+  --serif: "Fraunces", Georgia, serif;
+  --mono: "Courier Prime", "Courier New", monospace;
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+ol, ul { list-style: none; padding: 0; }
+
+html, body { height: 100%; background: #0b0908; }
+body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+
+/* A phone-shaped stage: full screen on phones, a centered column on desktop.
+   Everything inside is sized in em, and the em follows the stage, so slides
+   keep at least 23.8em of width and 40em of height on any screen. */
+.stage {
+  position: relative;
+  width: min(100vw, 60dvh);
+  height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  container-type: size;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+.slide, .gate {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  display: none;
+  flex-direction: column;
+  gap: 0.9em;
+  padding: 3.4em 1.6em 1.8em;
+  font: 400 min(4.2cqw, 2.5cqh) / 1.35 var(--serif);
+  background: var(--bg);
+  color: var(--fg);
+  /* A shade of the background, for the shapes that move behind the text. */
+  --tone: color-mix(in srgb, var(--fg) 13%, var(--bg));
+}
+.gate, .slide.active, .slide.leaving { display: flex; }
+.slide.active { z-index: 1; animation: enter 0.6s cubic-bezier(0.3, 0, 0.2, 1); }
+.slide > * { position: relative; z-index: 1; }
+
+/* The middle of a slide, between the heading and the footnote.
+   On tall screens it floats toward the middle instead of hugging the heading. */
+.body { display: flex; flex-direction: column; gap: 0.9em; margin-block: auto; }
+
+/* Themes: background, body text, headline, accent. */
+.violet { --bg: var(--violet); --fg: var(--cream); --hl: var(--cream); --accent: var(--lemon); }
+.lime   { --bg: var(--lime);   --fg: var(--ink);   --hl: var(--ink);   --accent: var(--violet); }
+.ink    { --bg: var(--ink);    --fg: var(--cream); --hl: var(--cream); --accent: var(--pink); }
+.lemon  { --bg: var(--lemon);  --fg: var(--ink);   --hl: var(--ink);   --accent: var(--cobalt); }
+.tomato { --bg: var(--tomato); --fg: var(--ink);   --hl: var(--cream); --accent: var(--ink); }
+.pink   { --bg: var(--pink);   --fg: var(--ink);   --hl: var(--ink);   --accent: var(--cobalt); }
+.cobalt { --bg: var(--cobalt); --fg: var(--cream); --hl: var(--lemon); --accent: var(--lemon); }
+.kraft  { --bg: var(--kraft);  --fg: var(--ink);   --hl: var(--ink);   --accent: #c9361a; }
+
+/* ---------- type ---------- */
+
+h1, h2, h3 {
+  font-weight: 800;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  color: var(--hl);
+  text-wrap: balance;
+}
+h1 { font-size: 4.3em; }
+h1 em { display: block; font-size: 1.3em; color: var(--accent); }
+h2 { font-size: 2.6em; }
+.shout { font-size: 4.2em; line-height: 0.92; }
+.shout span { display: inline-block; }
+
+.kicker, .label {
+  font-family: var(--mono);
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.kicker { font-size: 0.8em; }
+.label { display: block; font-size: 0.72em; }
+
+.lede { font-size: 1.2em; line-height: 1.25; }
+.byline { font: 0.85em var(--mono); margin-top: -0.4em; }
+.foot { margin-top: auto; font: 0.8em / 1.4 var(--mono); }
+.hint { font: 0.75em var(--mono); text-align: center; opacity: 0.75; }
+
+.big, .huge { font-weight: 800; line-height: 0.9; font-variant-numeric: tabular-nums; }
+.big { font-size: 4.2em; }
+.big small { font-size: 0.36em; letter-spacing: 0; }
+.huge { font-size: 7em; color: var(--hl); }
+
+button {
+  align-self: flex-start;
+  padding: 0.9em 1.4em 0.75em;
+  font: 700 0.9em var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bg);
+  background: var(--fg);
+  border: 0;
+  border-radius: 0.3em;
+  cursor: pointer;
+}
+
+/* ---------- progress bar ---------- */
+
+.progress {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: flex;
+  gap: 0.15em;
+  padding: 1em 1.6em;
+  font-size: min(4.2cqw, 2.5cqh);
+  mix-blend-mode: difference;
+  pointer-events: none;
+}
+.progress i { flex: 1; height: 0.2em; border-radius: 1em; overflow: hidden; background: rgb(255 255 255 / 0.35); }
+.progress b { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: left; }
+.progress .done b { transform: none; }
+.progress .now b { animation: fill var(--seconds) linear forwards; }
+
+/* ---------- gate ---------- */
+
+.gate { justify-content: center; gap: 1.2em; cursor: auto; }
+.riddle { font-size: 1.7em; font-weight: 800; font-style: italic; }
+.riddle input {
+  width: 5.2em;
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  border-bottom: 0.1em solid var(--fg);
+  border-radius: 0;
+  outline: 0;
+}
+.riddle input::placeholder { color: var(--fg); opacity: 0.3; }
+.error { font: 0.85em var(--mono); color: var(--accent); }
+.gate.wrong { animation: shake 0.4s; }
+
+/* ---------- shapes that move behind a slide ---------- */
+
+.burst::before, .rings::before, .stripes::before, .blobs::before, .blobs::after, .venn::before, .venn::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+.burst::before {
+  inset: -60%;
+  background: repeating-conic-gradient(var(--tone) 0 9deg, transparent 9deg 18deg);
+  animation: spin 80s linear infinite;
+}
+.rings::before {
+  right: -13em;
+  bottom: -11em;
+  width: 30em;
+  height: 30em;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, var(--tone) 0 1.2em, transparent 1.2em 2.4em);
+  animation: breathe 5s ease-in-out infinite alternate;
+}
+/* The stripes repeat every 12.455em across, so marching that far loops cleanly. */
+.stripes::before {
+  inset: 0 -14em;
+  background: repeating-linear-gradient(-32deg, var(--tone) 0 2.2em, transparent 2.2em 6.6em);
+  animation: march 8s linear infinite;
+}
+.blobs::before, .blobs::after { background: var(--tone); animation: drift 9s ease-in-out infinite alternate; }
+.blobs::before { top: -5em; right: -7em; width: 18em; height: 18em; border-radius: 50%; }
+.blobs::after { bottom: -4em; left: -6em; width: 14em; height: 14em; border-radius: 32%; rotate: 20deg; animation-direction: alternate-reverse; }
+.venn::before, .venn::after {
+  top: 30%;
+  width: 17em;
+  height: 17em;
+  border: 0.6em solid var(--tone);
+  border-radius: 50%;
+  animation: together 5s ease-in-out infinite alternate;
+}
+.venn::before { left: -5em; }
+.venn::after { right: -5em; --toward: -1; }
+
+/* ---------- slide pieces ---------- */
+
+/* A pile of blank spines, one per book this year. */
+.pile { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 0.12em; }
+.pile .spine {
+  width: 70%;
+  height: 1.7em;
+  border-radius: 0.15em;
+  background: var(--spine);
+  box-shadow: inset 0.6em 0 0 rgb(0 0 0 / 0.14), inset -0.25em 0 0 rgb(255 255 255 / 0.18);
+}
+.pile .spine:nth-child(3n) { width: 84%; translate: -4% 0; }
+.pile .spine:nth-child(3n + 1) { width: 62%; translate: 7% 0; }
+.pile .spine:nth-child(4n + 2) { width: 76%; translate: -9% 0; }
+
+/* Big numbers in a 2x2 grid. */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2em 1em; margin-block: auto; }
+.grid dt, .trio dt { font-weight: 800; line-height: 0.9; color: var(--accent); font-variant-numeric: tabular-nums; }
+.grid dt { font-size: 4.2em; }
+.grid dd, .trio dd { margin-top: 0.4em; font: 0.85em var(--mono); }
+
+/* Books as a stack of spines, in their cover colors. */
+.shelf { display: flex; flex-direction: column; gap: 0.3em; }
+.shelf .spine {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 0.8em;
+  padding: 0.4em 0.8em 0.3em 1.1em;
+  color: var(--spine-ink);
+  background: var(--spine);
+  border-radius: 0.2em;
+  box-shadow: inset 0.5em 0 0 rgb(0 0 0 / 0.14), 0 0 0 0.06em rgb(255 255 255 / 0.14);
+}
+.shelf .spine:nth-child(odd) { margin-right: 0.9em; }
+.shelf .spine:nth-child(even) { margin-left: 0.7em; }
+.shelf .title { font-weight: 700; line-height: 1.1; }
+.shelf .meta { grid-row: 2; font: 0.68em var(--mono); }
+.shelf b { grid-row: 1 / 3; grid-column: 2; font-size: 1.5em; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* The first books of next year, on the last slide. */
+.next .spine { padding-block: 0.7em 0.6em; --spine: var(--violet); --spine-ink: var(--cream); }
+.next .spine:nth-child(2) { --spine: var(--cobalt); }
+.next .spine:nth-child(3) { --spine: var(--ink); }
+.next .title { grid-row: 1 / 3; }
+
+/* First half vs second half. */
+.halves { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; }
+.halves > div { padding-top: 0.6em; border-top: 0.2em solid; }
+.halves .big { margin: 0.15em 0; }
+.halves > div:last-child .big { color: var(--accent); }
+
+/* One small book per book read, stacked over its month. */
+.months { display: grid; grid-template-columns: repeat(12, 1fr); height: 4.2em; margin-top: 0.6em; }
+.months li { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.15em; }
+.months i { width: 1.2em; height: 0.55em; border-radius: 0.1em; background: var(--ink); }
+.months li:nth-child(n + 7) i { background: var(--accent); }
+.months span { width: 100%; margin-top: 0.2em; padding-top: 0.3em; border-top: 0.15em solid; font: 700 0.7em var(--mono); text-align: center; }
+
+/* One pill per person's rating. */
+.chips { display: flex; flex-wrap: wrap; gap: 0.4em; }
+.chips li { padding: 0.3em 0.7em 0.2em; font: 0.8em var(--mono); border: 0.12em solid; border-radius: 2em; }
+
+.runners { padding-left: 1.3em; list-style: decimal; font-size: 1.1em; }
+.runners b { font-weight: 800; color: var(--hl); }
+
+.stamp {
+  align-self: flex-end;
+  padding: 0.5em 0.6em 0.3em;
+  font: 700 1.3em / 1 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 0.14em solid;
+  border-radius: 0.3em;
+  rotate: -8deg;
+}
+.stamp small { display: block; margin-top: 0.5em; font-size: 0.55em; letter-spacing: 0.2em; }
+
+.duel { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; }
+.duel .big { color: var(--accent); }
+.duel .vs { font-style: italic; font-size: 1.2em; }
+
+.bars { display: grid; gap: 0.45em; }
+.bars li { display: grid; grid-template-columns: 4.4em 1fr 2.8em; align-items: center; gap: 0.6em; font: 0.85em var(--mono); }
+.bars .track { height: 1.1em; border-radius: 0.15em; overflow: hidden; background: color-mix(in srgb, var(--fg) 15%, transparent); }
+.bars .fill { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+.bars b { text-align: right; }
+
+.pairs { display: grid; gap: 0.9em; }
+.pairs b { display: block; font-size: 1.9em; font-weight: 800; line-height: 1.15; color: var(--hl); }
+.matches { display: grid; gap: 0.3em; font: 0.85em var(--mono); }
+.matches li { display: grid; grid-template-columns: 4.4em 1fr auto; padding-bottom: 0.25em; border-bottom: 0.08em solid color-mix(in srgb, var(--fg) 30%, transparent); }
+.matches span::before { content: "→ "; color: var(--accent); }
+.matches i { font-style: normal; }
+
+.awards { display: grid; gap: 0.5em; }
+.awards li { display: grid; grid-template-columns: 4em 1fr; column-gap: 0.8em; padding-top: 0.45em; border-top: 0.1em solid; }
+.awards .who { padding-top: 0.3em; font: 700 0.78em var(--mono); text-transform: uppercase; color: var(--accent); }
+.awards b { font-size: 1.15em; font-weight: 800; line-height: 1.1; }
+.awards p { font-size: 0.8em; line-height: 1.3; }
+
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6em; }
+.trio dt { font-size: 3.4em; }
+
+/* Books per year. */
+.years { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5em; height: 8.5em; }
+.years li { display: flex; flex-direction: column; justify-content: flex-end; gap: 0.3em; font: 700 0.75em var(--mono); text-align: center; }
+.years .col {
+  height: calc((100% - 1.6em) * var(--h));
+  padding-top: 0.35em;
+  color: var(--cream);
+  background: var(--ink);
+  border-radius: 0.2em 0.2em 0 0;
+  transform-origin: bottom;
+}
+
+/* One year of meetings, with what the world was up to under some of them. */
+.year h2 { display: flex; align-items: baseline; gap: 0.3em; font-size: 3.4em; }
+.year h2 small { font: 700 0.22em var(--mono); letter-spacing: 0.13em; text-transform: uppercase; }
+.timeline { margin-block: auto; font-size: 0.85em; }
+.timeline li {
+  display: grid;
+  grid-template-columns: 2.6em 1fr auto;
+  column-gap: 0.7em;
+  align-items: baseline;
+  padding: 0.22em 0;
+  border-top: 0.08em solid color-mix(in srgb, var(--fg) 25%, transparent);
+}
+.timeline .month { font: 700 0.85em var(--mono); text-transform: uppercase; }
+.timeline .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.timeline .who { font: 0.8em var(--mono); opacity: 0.85; }
+.timeline .world { grid-column: 2 / -1; padding-left: 1.1em; font-style: italic; line-height: 1.25; color: var(--accent); }
+/* A small magnifying glass: ring, then handle. */
+.timeline .world::before, .timeline .world::after { content: ""; position: absolute; }
+.timeline .world { position: relative; }
+.timeline .world::before { top: 0.28em; left: 0; width: 0.5em; height: 0.5em; border: 0.11em solid; border-radius: 50%; }
+.timeline .world::after { top: 0.72em; left: 0.5em; width: 0.32em; height: 0.11em; background: currentColor; rotate: 45deg; }
+
+/* The all-time top three, each panel dressed like its cover. */
+.podium { gap: 0.7em; }
+.covers { flex: 1; min-height: 0; display: grid; grid-auto-rows: 1fr; gap: 0.7em; }
+.covers li {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template: auto 1fr auto / minmax(0, 1fr) auto;
+  column-gap: 0.8em;
+  padding: 1em 1.1em 0.9em;
+  border-radius: 0.3em;
+}
+.covers .place { grid-area: 1 / 1; display: grid; place-items: center; width: 1.9em; height: 1.9em; font-weight: 800; border-radius: 50%; }
+.covers h3 { grid-area: 2 / 1; align-self: center; color: inherit; }
+.covers p { grid-area: 3 / 1; font: 0.72em var(--mono); }
+.covers b { grid-area: 1 / 2 / 4 / 3; align-self: end; font: 800 3em / 0.9 var(--serif); font-variant-numeric: tabular-nums; }
+
+.rank { display: grid; counter-reset: rank; }
+.rank li {
+  counter-increment: rank;
+  display: grid;
+  grid-template-columns: 1em 1fr auto;
+  gap: 0.5em;
+  align-items: baseline;
+  padding: 0.28em 0;
+  line-height: 1.15;
+  border-bottom: 0.08em solid color-mix(in srgb, var(--fg) 30%, transparent);
+}
+.rank li::before { content: counter(rank); font: 700 0.8em var(--mono); color: var(--accent); }
+.rank span { font-weight: 600; }
+.rank small { font: 400 0.7em var(--mono); opacity: 0.85; }
+.rank b { font-size: 1.1em; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.notes { display: grid; gap: 0.8em; line-height: 1.3; }
+.notes li { padding-left: 0.9em; border-left: 0.2em solid var(--accent); }
+.notes b { font-weight: 800; }
+
+/* Teasers: a few huge words, centered. */
+.teaser { justify-content: center; }
+.reel { height: 1em; overflow: hidden; font: 800 6em / 1 var(--serif); color: var(--accent); font-variant-numeric: tabular-nums; }
+.reel span { display: block; }
+
+/* A teaser cut in two, for the book that split the room. */
+.split { --bg: var(--ink); --fg: var(--cream); gap: 0; padding: 0; }
+.split .half {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 3.4em 1.6em 0.5em;
+  color: var(--ink);
+  background: var(--pink);
+}
+.split .half + .half { justify-content: flex-start; padding: 0.5em 1.6em 1.8em; color: var(--cream); background: var(--cobalt); }
+.split .kicker { margin-bottom: auto; color: inherit; }
+.split h2 { color: inherit; }
+
+/* The closing card, made to be screenshotted. */
+.summary { justify-content: center; }
+.recap { display: flex; flex-direction: column; gap: 1em; padding: 1.2em; color: var(--ink); background: var(--cream); border-radius: 0.6em; }
+.artwork {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  align-items: end;
+  height: 10em;
+  padding-bottom: 0.9em;
+  background: var(--violet);
+  border-radius: 0.35em;
+  --tone: color-mix(in srgb, var(--cream) 16%, var(--violet));
+}
+.artwork .pile { position: relative; z-index: 1; margin: 0; }
+.artwork .spine { height: 0.85em; }
+.recap .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; }
+.recap .label { margin-bottom: 0.4em; color: #c9361a; }
+.recap ol { display: grid; gap: 0.25em; font-weight: 700; line-height: 1.15; }
+.recap li { display: grid; grid-template-columns: 1.1em 1fr; }
+.recap li span { font-weight: 400; }
+.recap dd { font-size: 2.6em; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.brand { display: flex; justify-content: space-between; padding-top: 0.8em; font: 700 0.72em var(--mono); letter-spacing: 0.13em; text-transform: uppercase; border-top: 0.12em solid; }
+
+.finale { justify-content: center; }
+
+/* ---------- looks borrowed from the real covers ---------- */
+
+/* Sky Daddy: sky blue fading to peach, a red script title, a white jet climbing. */
+.sky-daddy { --bg: #7cc3e8; --fg: #0f2a44; --hl: #fff; --accent: #0f2a44; background: linear-gradient(#5fb1df, #9bd3ee 62%, #f7cdbd); }
+.sky-daddy h2 { margin: 0.2em 0 0.15em; font: 400 4.4em / 0.9 "Yellowtail", cursive; letter-spacing: 0; color: #c8231d; rotate: -5deg; transform-origin: left; }
+.sky-daddy .huge { text-shadow: 0.035em 0.035em 0 #c8231d; }
+.sky-daddy .runners b { color: #c8231d; }
+.sky-daddy .plane { position: absolute; z-index: 0; top: 37%; right: 0.6em; width: 8.5em; rotate: -24deg; }
+.sky-daddy.active .plane { animation: takeoff 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both; }
+
+/* The Indifferent Stars Above: navy night, wood-type capitals, mountains, snow. */
+.stars-above { --bg: #141038; --fg: #ddd6c4; --hl: #ece6d6; --accent: #ef5a47; background: linear-gradient(#0f0b2e, #1c1a4a 70%, #2a2a5c); }
+.stars-above h2 { font: 400 2.05em / 1.12 "Rye", serif; letter-spacing: 0.05em; text-transform: uppercase; }
+.stars-above .byline { margin-top: 0; padding-top: 0.7em; letter-spacing: 0.08em; text-transform: uppercase; border-top: 0.1em solid; }
+.stars-above::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  opacity: 0.6;
+  background-image: radial-gradient(circle, #fff 0 0.06em, transparent 0.08em), radial-gradient(circle, #fff 0 0.04em, transparent 0.06em);
+  background-size: 7em 7em, 4.3em 4.3em;
+  background-position: 0 0, 2em 1em;
+  animation: snow 14s linear infinite;
+}
+.stars-above .range, .stars-above .range::before {
+  position: absolute;
+  z-index: 0;
+  inset: auto 0 0;
+  height: 9em;
+  background: #2c2b5e;
+  clip-path: polygon(0 62%, 12% 30%, 22% 52%, 36% 8%, 48% 46%, 60% 24%, 72% 55%, 86% 16%, 100% 48%, 100% 100%, 0 100%);
+}
+.stars-above .range::before {
+  content: "";
+  background: #3b3a72;
+  clip-path: polygon(0 80%, 18% 58%, 30% 76%, 50% 50%, 66% 78%, 80% 60%, 100% 82%, 100% 100%, 0 100%);
+}
+
+/* Ella Minnow Pea: cream over an orange band, typewriter type, letters going missing. */
+.minnow-pea { --bg: #fdf8c8; --fg: #3b2a14; --hl: #3b2a14; --accent: #d96a06; }
+.minnow-pea h2 { font: 700 2.3em / 1.05 var(--mono); letter-spacing: -0.03em; }
+.minnow-pea .alphabet { display: flex; justify-content: space-between; font: 700 0.85em var(--mono); }
+.minnow-pea.active .falls { animation: fall 1.2s cubic-bezier(0.5, 0, 0.9, 0.6) both; animation-delay: calc(var(--i) * 700ms + 1.2s); }
+.minnow-pea .foot { margin: auto -2em -2.25em; padding: 1.1em 2em 2.25em; color: #2a1a06; background: #f58a1f; }
+
+/* The Spirit Catches You and You Fall Down: pale green, spaced capitals, a small photo, a gold seal. */
+.spirit { color: #7b7354; background: #eef4e1; }
+.spirit h3 { font: 400 0.8em / 1.5 "Josefin Sans", sans-serif; letter-spacing: 0.24em; text-transform: uppercase; }
+.spirit .place { color: #fff; background: #c5a142; }
+.spirit b { color: #3f779e; }
+.spirit::after { content: ""; position: absolute; top: 1.1em; right: 1.3em; width: 2.5em; height: 3em; background: #3f779e; outline: 0.18em solid #cdbf98; outline-offset: 0.15em; }
+
+/* Demon Copperhead: parchment in an engraved frame, copper capitals, slate blue. */
+.copperhead {
+  color: #3d5a73;
+  background: #e9e1cf;
+  box-shadow: inset 0 0 0 0.3em #e9e1cf, inset 0 0 0 0.42em #1d1b18, inset 0 0 0 0.62em #e9e1cf, inset 0 0 0 0.68em #1d1b18;
+}
+.copperhead h3 { font-size: 1.15em; line-height: 1.1; letter-spacing: 0.06em; text-transform: uppercase; color: #a4502b; }
+.copperhead p { letter-spacing: 0.08em; text-transform: uppercase; }
+.copperhead .place { color: #e9e1cf; background: #3d5a73; }
+.copperhead b { color: #a4502b; }
+
+/* Yellowface: flat yellow, white condensed capitals, and the eyes. */
+.yellowface { color: var(--ink); background: #f6d204; }
+.yellowface h3 { font: 400 2.3em / 1 "Anton", sans-serif; letter-spacing: 0.01em; text-transform: uppercase; color: #fff; text-shadow: 0.05em 0.05em 0 var(--ink); -webkit-text-stroke: 0.025em var(--ink); }
+.yellowface .place { color: #f6d204; background: var(--ink); }
+.yellowface b { font-family: "Anton", sans-serif; font-weight: 400; }
+.eyes { position: absolute; top: 1.2em; right: 1.3em; display: flex; gap: 0.7em; }
+.eyes i { position: relative; width: 2.6em; height: 1.15em; background: var(--ink); border-radius: 100% 0; }
+.eyes i::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.8em;
+  height: 0.8em;
+  margin: -0.4em;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ink) 0 34%, #f6d204 36%);
+  animation: glance 2.6s ease-in-out infinite alternate;
+}
+
+/* ---------- motion ---------- */
+
+@keyframes enter { from { clip-path: circle(0 at 100% 100%); } to { clip-path: circle(150% at 100% 100%); } }
+@keyframes fill { to { transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(0.9em); } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes growUp { from { transform: scaleY(0); } }
+@keyframes drop {
+  from { opacity: 0; transform: translateY(-30em) rotate(-8deg); }
+  70% { opacity: 1; transform: translateY(0.25em); }
+}
+@keyframes stamp {
+  from { opacity: 0; transform: scale(2.6); }
+  60% { opacity: 1; transform: scale(0.94); }
+}
+@keyframes shake {
+  25% { transform: translateX(-0.5em); }
+  75% { transform: translateX(0.5em); }
+}
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes breathe { to { transform: scale(1.15); } }
+@keyframes march { to { transform: translateX(12.455em); } }
+@keyframes drift { to { transform: translate(-2em, 2.5em); } }
+@keyframes together { to { transform: translateX(calc(3.5em * var(--toward, 1))); } }
+@keyframes reel { to { transform: translateY(calc(var(--steps) * -1em)); } }
+@keyframes fromLeft { from { transform: translateX(-100%); } }
+@keyframes fromRight { from { transform: translateX(100%); } }
+@keyframes takeoff { from { transform: translateX(-30em); } }
+@keyframes snow { to { background-position: 0 28em, 2em 18.2em; } }
+@keyframes fall { to { opacity: 0; transform: translateY(24em) rotate(70deg); } }
+@keyframes glance { from { transform: translateX(-0.55em); } to { transform: translateX(0.55em); } }
+
+.active .rise { animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 80ms); }
+.active .fill { animation: grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 80ms + 200ms); }
+.active .col { animation: growUp 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 80ms); }
+.active .drop { animation: drop 0.7s cubic-bezier(0.3, 0.9, 0.4, 1) both; animation-delay: calc(var(--i, 0) * 90ms + 300ms); }
+.active .stamp { animation: stamp 0.45s ease-out 1.3s both; }
+.active .reel span { animation: reel 2.2s cubic-bezier(0.6, 0, 0.2, 1) 0.9s both; }
+.split.active .half { animation: fromLeft 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.split.active .half + .half { animation-name: fromRight; }
+
+/* Holding a finger down freezes the slide and its timer. */
+.paused .progress b, .paused .slide, .paused .slide::before, .paused .slide::after, .paused .slide *, .paused .slide *::before, .paused .slide *::after {
+  animation-play-state: paused;
+}
+
+/* No autoplay or movement for people who ask for less motion: tapping still works. */
+@media (prefers-reduced-motion: reduce) {
+  .progress .now b { animation: none; transform: none; }
+  .slide, .slide::before, .slide::after, .slide *, .slide *::before, .slide *::after { animation: none !important; }
+}
